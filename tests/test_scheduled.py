@@ -297,6 +297,51 @@ def test_run_exits_without_clock_sources(daemon, root):
     assert exc.value.code == 3
 
 
+def test_run_exits_when_the_rtc_lost_its_time(daemon, bus, monkeypatch, caplog):
+    monkeypatch.setattr(scheduled, "last_known_time", lambda: datetime.datetime(2020, 1, 1, tzinfo=UTC))
+    bus.oscillator_stopped = True
+    with pytest.raises(SystemExit) as exc:
+        daemon.run()
+    assert exc.value.code == 3
+    assert messages(caplog, logging.ERROR, "RTC lost its time")
+
+
+class FakeFeeder:
+    instances = []
+
+    def __init__(self, device, lock):
+        self.started = self.stopped = False
+        FakeFeeder.instances.append(self)
+
+    def start(self):
+        self.started = True
+
+    def stop(self):
+        self.stopped = True
+
+
+def test_run_feeds_a_valid_rtc_to_chrony(daemon, monkeypatch):
+    monkeypatch.setattr(scheduled, "last_known_time", lambda: datetime.datetime(2020, 1, 1, tzinfo=UTC))
+    monkeypatch.setattr(daemon._device, "rtc_sysclock_match", lambda threshold: True)
+    monkeypatch.setattr(scheduled, "RtcFeeder", FakeFeeder)
+    FakeFeeder.instances.clear()
+    daemon._stop.set()  # leave the loop at once
+
+    daemon.run()
+
+    (feeder,) = FakeFeeder.instances
+    assert feeder.started and feeder.stopped
+
+
+def test_run_feeds_nothing_to_chrony_for_an_implausible_rtc(daemon, monkeypatch):
+    monkeypatch.setattr(scheduled, "last_known_time", lambda: datetime.datetime(2030, 1, 1, tzinfo=UTC))
+    monkeypatch.setattr(scheduled, "RtcFeeder", FakeFeeder)
+    FakeFeeder.instances.clear()
+    with pytest.raises(SystemExit):
+        daemon.run()
+    assert FakeFeeder.instances == []
+
+
 def test_run_configures_wittypi(daemon, bus, monkeypatch):
     monkeypatch.setattr(scheduled, "last_known_time", lambda: datetime.datetime(2030, 1, 1, tzinfo=UTC))
     with pytest.raises(SystemExit):

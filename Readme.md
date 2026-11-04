@@ -111,7 +111,8 @@ tsscheduled -vv
 
 The daemon:
 - **Automatically detects** available hardware (WittyPi 4 or Raspberry Pi 5)
-- Validates RTC time against system clock sources
+- Validates the RTC: it must keep time (no oscillator stop), not be older than the last known system time, and match the system clock within 5 s
+- Feeds a valid RTC to chrony as a reference clock (`refclock SOCK /run/chrony/rtc.sock refid RTC`), so chrony counts it as a time source of its own, below NTP and GNSS
 - Loads schedule configuration from YAML file
 - Continuously updates startup/shutdown alarms based on schedule
 - Handles manual power-on events and starts outside the schedule with configurable delay

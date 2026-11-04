@@ -4,6 +4,7 @@
 This daemon runs as a system service to automatically manage schedule-based
 startup and shutdown. It:
 - Validates RTC time against known system time sources
+- Feeds a valid RTC to chrony as a reference clock
 - Loads schedule configuration from YAML file
 - Continuously updates startup/shutdown alarms based on schedule
 - Handles manual power-on events with configurable delay
@@ -30,6 +31,7 @@ from . import ActionReason, ButtonEntry, ScheduleConfiguration, detect_hardware
 from .backends.base import PowerManager
 from .backends.raspberrypi5 import RaspberryPi5
 from .backends.wittypi4 import WittyPi4, WittyPiException
+from .chronysock import RtcFeeder
 from .__main__ import parser
 from .journal import log_handler
 
@@ -215,6 +217,9 @@ class PowerManagerDaemon(threading.Thread):
         self._device = device
         self._stop = threading.Event()
         self._schedule = schedule
+        # the device is used by the loop and the RTC feeder
+        self._lock = threading.Lock()
+        self._feeder: RtcFeeder | None = None
         # last alarms and selected recovery wake, to log them only when they change
         self._alarms: tuple | None = None
         self._recovery_wake: datetime.datetime | None = None
@@ -235,7 +240,7 @@ class PowerManagerDaemon(threading.Thread):
         updates startup/shutdown alarms. Runs until terminated by signal.
 
         Exit codes:
-            3: RTC time validation failed (implausible time or not synchronized)
+            3: RTC time validation failed (lost its time, implausible, or not matching the system clock)
         """
         signal.signal(signal.SIGINT, lambda sig, _: self.terminate(sig))
         signal.signal(signal.SIGTERM, lambda sig, _: self.terminate(sig))
@@ -271,6 +276,10 @@ class PowerManagerDaemon(threading.Thread):
             self._device.power_cut_delay = 25
 
         try:
+            if not self._device.rtc_valid():
+                logger.error("RTC lost its time (oscillator stopped), connect to GPS/internet and wait for timesync")
+                exit(3)
+
             # check clock plausibility
             if self._device.rtc_datetime < last_known_time():
                 logger.error(
@@ -283,13 +292,6 @@ class PowerManagerDaemon(threading.Thread):
                 logger.error("RTC does not match system clock, check system configuration")
                 exit(3)
 
-            # set clock synced
-            sync_path = pathlib.Path("/run/systemd/timesync/synchronized")
-            logger.info("RTC is valid, setting %s", sync_path)
-            if not sync_path.parent.exists():
-                logger.info("Creating %s", sync_path.parent)
-                sync_path.parent.mkdir(parents=True, exist_ok=True)
-            sync_path.touch()
         except ValueError:
             logger.error("RTC is unset, connect to GPS/internet and wait for timesync")
             exit(3)
@@ -297,20 +299,30 @@ class PowerManagerDaemon(threading.Thread):
             logger.error("Can't check RTC plausibility: %s", e)
             exit(3)
 
+        # the RTC is trusted: chrony gets it as a reference clock (refid RTC), and its sync
+        # releases time-sync.target
+        logger.info("RTC is valid")
+        self._feeder = RtcFeeder(self._device, self._lock)
+        self._feeder.start()
+
         # read schedule configuration
         schedule_raw = load_schedule(self._schedule)
         sc = ScheduleConfiguration(schedule_raw)
 
-        self._add_button_entry(sc, self._device.rtc_datetime)
+        with self._lock:
+            self._add_button_entry(sc, self._device.rtc_datetime)
 
         while not self._stop.is_set():
-            if self._update_alarms(sc, self._device.rtc_datetime):
-                break
+            with self._lock:
+                if self._update_alarms(sc, self._device.rtc_datetime):
+                    break
 
             # wait for 60s or until signal
             self._stop.wait(60)
 
-        self._set_termination_alarms(sc)
+        self._feeder.stop()
+        with self._lock:
+            self._set_termination_alarms(sc)
         logger.info("Bye from tsscheduled")
 
     def _add_button_entry(self, sc: ScheduleConfiguration, now: datetime.datetime):

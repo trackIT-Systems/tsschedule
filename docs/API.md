@@ -156,6 +156,8 @@ Abstract base class for power management hardware backends. Both `WittyPi4` and 
 - `clear_flags()`: Clear all alarm flags
 - `action_reason`: Get reason for current power state
 - `rtc_sysclock_match(threshold)`: Check if RTC matches system clock
+- `rtc_valid()`: Whether the RTC still keeps time (WittyPi 4: the PCF85063's oscillator-stop flag; Raspberry Pi 5: the kernel can read it)
+- `rtc_edge()`: Wait for the RTC's next second; returns its time and the system time of that moment
 
 **Example:**
 
@@ -731,8 +733,9 @@ except OSError as e:
 
 **RTC validation failed (daemon mode):**
 ```python
-# Exit code 3: RTC time is implausible or not synchronized
-# Solution: Wait for NTP sync or manually set system time
+# Exit code 3: the RTC lost its time (oscillator stopped), is older than the last known
+# system time, or does not match the system clock within 5 s
+# Solution: wait for NTP or GNSS sync; chrony's rtcsync then writes the RTC
 ```
 
 ## Advanced Usage

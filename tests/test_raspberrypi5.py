@@ -35,6 +35,13 @@ def test_rtc_datetime_rejects_garbage(pi5, pi5_root):
         pi5.rtc_datetime
 
 
+def test_rtc_valid_only_if_the_rtc_can_be_read(pi5, pi5_root):
+    assert pi5.rtc_valid()
+
+    (pi5_root.rtc / "time").unlink()  # the kernel refuses to read an RTC that lost its time
+    assert not pi5.rtc_valid()
+
+
 # Wake alarm
 
 

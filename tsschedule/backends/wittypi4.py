@@ -95,6 +95,8 @@ I2C_RTC_WEEKDAY_ALARM = 69
 I2C_RTC_TIMER_VALUE = 70
 I2C_RTC_TIMER_MODE = 71
 
+RTC_OS_FLAG = 0x80  # oscillator stopped, in I2C_RTC_SECONDS
+
 
 class WittyPiException(Exception):
     """Exception raised for WittyPi 4 hardware communication errors.
@@ -657,6 +659,13 @@ class WittyPi4(PowerManager):
         self._bus.write_byte_data(self._addr, I2C_RTC_HOURS, bin2bcd(ts.hour))
         self._bus.write_byte_data(self._addr, I2C_RTC_MINUTES, bin2bcd(ts.minute))
         self._bus.write_byte_data(self._addr, I2C_RTC_SECONDS, bin2bcd(ts.second))
+
+    def rtc_valid(self) -> bool:
+        # PCF85063: bit 7 of the seconds register is OS, set when the oscillator stopped
+        return not self._bus.read_byte_data(self._addr, I2C_RTC_SECONDS) & RTC_OS_FLAG
+
+    def rtc_second(self) -> int:
+        return bcd2bin(self._bus.read_byte_data(self._addr, I2C_RTC_SECONDS) & ~RTC_OS_FLAG)
 
     @property
     def rtc_ctrl1(self) -> int:

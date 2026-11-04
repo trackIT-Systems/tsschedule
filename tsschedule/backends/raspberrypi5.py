@@ -278,6 +278,14 @@ class RaspberryPi5(PowerManager):
         # Convert to configured timezone
         return rtc_dt.astimezone(self._tz)
 
+    def rtc_valid(self) -> bool:
+        """Whether the RTC can be read; the kernel refuses to read an RTC that lost its time."""
+        try:
+            self.rtc_datetime
+        except (OSError, ValueError):
+            return False
+        return True
+
     def set_startup_datetime(self, ts: datetime.datetime | None):
         """Set the scheduled startup time (wake alarm).
 

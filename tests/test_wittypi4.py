@@ -142,6 +142,14 @@ def test_rtc_sysclock_match(wp, bus):
     assert not wp.rtc_sysclock_match()
 
 
+def test_rtc_valid_reads_the_oscillator_stop_flag(wp, bus):
+    assert wp.rtc_valid()
+
+    bus.oscillator_stopped = True
+    assert not wp.rtc_valid()
+    assert wp.rtc_second() == bus.now.second
+
+
 def test_clear_flags(wp, bus):
     bus.reg[wittypi4.I2C_RTC_CTRL2] = 0xFF
     bus.reg[wittypi4.I2C_CONF_FLAG_ALARM1] = 1

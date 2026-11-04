@@ -10,6 +10,19 @@ While the major version is 0, minor releases may contain breaking changes.
 
 ### Changed
 
+- `tsscheduled` hands a valid RTC to chrony instead of touching
+  `/run/systemd/timesync/synchronized`: it sends a sample of the RTC every second to chrony's SOCK
+  reference clock at `/run/chrony/rtc.sock` (`refclock SOCK /run/chrony/rtc.sock refid RTC` in
+  chrony's configuration), taken at the start of an RTC second. The start is predicted from the
+  last one, so a sample costs a few register reads. chrony then counts the RTC as a
+  time source of its own, below NTP and GNSS, and the kernel's clock state and
+  `time-sync.target` follow chrony alone (tsOS-base#43). Without chrony's socket, the failure is
+  logged once and the daemon keeps running.
+- The RTC check also rejects an RTC that lost its time: the PCF85063's oscillator-stop flag on the
+  WittyPi 4, or an RTC the kernel cannot read on the Raspberry Pi 5 (exit code 3, "RTC lost its
+  time"). Previously the WittyPi's flag made the seconds unreadable and was reported as "RTC is
+  unset".
+
 - Under systemd, `tsscheduled` logs through `python3-systemd`'s `JournalHandler` (Debian package
   `python3-systemd`) instead of an own implementation of the native protocol. The fields are the
   same, plus `LOGGER`, `THREAD_NAME`, `PROCESS_NAME`, `CODE_ARGS` and, with a traceback,

@@ -30,10 +30,12 @@ class FakeBus:
     """smbus2.SMBus stand-in: plain registers plus an RTC that runs in UTC.
 
     The RTC reads from `now`; writes to RTC registers are recorded in `rtc_writes`.
+    `oscillator_stopped` sets the PCF85063's OS flag in the seconds register.
     """
 
     def __init__(self, now: datetime.datetime):
         self.now = now.astimezone(UTC)
+        self.oscillator_stopped = False
         self.reg = {wittypi4.I2C_ID: 0x26, wittypi4.I2C_FW_REVISION: 0x01}
         self.rtc_writes = {}
         for base in (ALARM1_BASE, ALARM2_BASE):
@@ -41,6 +43,8 @@ class FakeBus:
                 self.reg[base + offset] = bin2bcd(ALARM_RESET)
 
     def read_byte_data(self, addr, reg):
+        if reg == wittypi4.I2C_RTC_SECONDS and self.oscillator_stopped:
+            return bin2bcd(self.now.second) | wittypi4.RTC_OS_FLAG
         if reg in _RTC_FIELDS:
             return bin2bcd(getattr(self.now, _RTC_FIELDS[reg]))
         if reg == wittypi4.I2C_RTC_YEARS:

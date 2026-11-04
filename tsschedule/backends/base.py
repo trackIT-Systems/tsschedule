@@ -6,6 +6,7 @@ with RTC and alarm capabilities.
 
 import datetime
 import logging
+import time
 
 from .. import ActionReason
 
@@ -76,6 +77,56 @@ class PowerManager:
             value: Datetime to set (will be converted to configured timezone).
         """
         raise NotImplementedError
+
+    def rtc_valid(self) -> bool:
+        """Whether the RTC still keeps time.
+
+        False when the RTC reports that it lost its time, e.g. its oscillator stopped after
+        a power loss without battery.
+        """
+        raise NotImplementedError
+
+    def rtc_second(self) -> int:
+        """The seconds of the RTC; cheaper than `rtc_datetime` where the hardware allows it."""
+        return self.rtc_datetime.second
+
+    def rtc_edge(self, timeout: float = 1.5, interval: float = 0.01) -> tuple[datetime.datetime, float]:
+        """Wait for the RTC's next second and return its time and the system time of that moment.
+
+        The RTC counts whole seconds, so a single read is up to 1 s behind. Polling the seconds
+        until they change finds the start of a second to about the polling interval.
+
+        Args:
+            timeout: Longest wait for the seconds to change
+            interval: Pause between two reads of the seconds
+
+        Returns:
+            The RTC time at the start of the new second, and the system time (Unix seconds) then.
+
+        Raises:
+            TimeoutError: The seconds did not change within `timeout`, or changed again while
+                the full time was read.
+        """
+
+        def read() -> tuple[int, float]:
+            before = time.time()
+            second = self.rtc_second()
+            return second, (before + time.time()) / 2
+
+        first, prev_at = read()
+        deadline = prev_at + timeout
+        while True:
+            time.sleep(interval)
+            second, at = read()
+            if second != first:
+                break
+            if at > deadline:
+                raise TimeoutError("The RTC's seconds did not change")
+            prev_at = at
+        rtc = self.rtc_datetime
+        if rtc.second != second:
+            raise TimeoutError("The RTC's seconds changed while reading its time")
+        return rtc, (prev_at + at) / 2
 
     def set_startup_datetime(self, ts: datetime.datetime | None):
         """Set the scheduled startup time.
