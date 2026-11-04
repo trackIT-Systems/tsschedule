@@ -10,6 +10,11 @@ While the major version is 0, minor releases may contain breaking changes.
 
 ### Changed
 
+- Under systemd, `tsscheduled` logs through `python3-systemd`'s `JournalHandler` (Debian package
+  `python3-systemd`) instead of an own implementation of the native protocol. The fields are the
+  same, plus `LOGGER`, `THREAD_NAME`, `PROCESS_NAME`, `CODE_ARGS` and, with a traceback,
+  `EXCEPTION_TEXT`; messages over 32 KiB are no longer cut. Without `python3-systemd` (macOS) it
+  logs to stderr (tsOS-base#44).
 - Under systemd, `tsscheduled` logs to the journal with each message's syslog priority,
   `SYSLOG_IDENTIFIER` `tsscheduled` and `CODE_FILE`/`CODE_LINE`/`CODE_FUNC`. Previously every
   line was stored as info. On a terminal, lines are written as `<LEVEL> <logger>: <message>`.
