@@ -8,6 +8,12 @@ While the major version is 0, minor releases may contain breaking changes.
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-15
+
+### Fixed
+
+- Stopping the RTC feeder (`join()`) raised `TypeError` on Python 3.11 and 3.12: its stop event was named `_stop` and hid `threading.Thread._stop()`. Python 3.13, which tsOS runs, was not affected. 0.7.0 was tagged but not released, because its tests failed on 3.11 and 3.12.
+
 ## [0.7.0] - 2026-12-15
 
 ### Changed
@@ -153,7 +159,8 @@ First release as `tsschedule`, formerly `wittypi4`.
   `wittypid-power.service` systemd unit.
 - API and WittyPi 4 documentation.
 
-[Unreleased]: https://github.com/trackIT-Systems/tsschedule/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/trackIT-Systems/tsschedule/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/trackIT-Systems/tsschedule/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/trackIT-Systems/tsschedule/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/trackIT-Systems/tsschedule/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/trackIT-Systems/tsschedule/compare/v0.4.0...v0.5.0

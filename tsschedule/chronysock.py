@@ -62,7 +62,8 @@ class RtcFeeder(threading.Thread):
         self._lock = lock
         self._path = path
         self._interval = interval
-        self._stop = threading.Event()
+        # Not `_stop`: that would hide threading.Thread._stop(), which join() calls on Python < 3.13
+        self._stopping = threading.Event()
         # the last error, to log a failure once until it changes or the feeding works again
         self._error: str | None = None
         self._fed = False
@@ -71,7 +72,7 @@ class RtcFeeder(threading.Thread):
         self._next: float | None = None
 
     def stop(self):
-        self._stop.set()
+        self._stopping.set()
 
     def feed(self) -> float:
         """Measure the RTC at its next second and send the sample; returns the offset."""
@@ -84,16 +85,16 @@ class RtcFeeder(threading.Thread):
         return offset
 
     def run(self):
-        while not self._stop.is_set():
+        while not self._stopping.is_set():
             # wait until just before the predicted edge; a missed edge costs one more second
-            if self._next is not None and self._stop.wait(max(0.0, self._next - LEAD_S - time.monotonic())):
+            if self._next is not None and self._stopping.wait(max(0.0, self._next - LEAD_S - time.monotonic())):
                 break
             try:
                 offset = self.feed()
             except (OSError, ValueError) as e:
                 self._next = None
                 self._failed(e)
-                self._stop.wait(self._interval)
+                self._stopping.wait(self._interval)
             else:
                 self._succeeded(offset)
 
