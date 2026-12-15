@@ -8,6 +8,8 @@ While the major version is 0, minor releases may contain breaking changes.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-15
+
 ### Changed
 
 - `tsscheduled` hands a valid RTC to chrony instead of touching
@@ -151,7 +153,8 @@ First release as `tsschedule`, formerly `wittypi4`.
   `wittypid-power.service` systemd unit.
 - API and WittyPi 4 documentation.
 
-[Unreleased]: https://github.com/trackIT-Systems/tsschedule/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/trackIT-Systems/tsschedule/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/trackIT-Systems/tsschedule/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/trackIT-Systems/tsschedule/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/trackIT-Systems/tsschedule/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/trackIT-Systems/tsschedule/compare/v0.3.0...v0.4.0
