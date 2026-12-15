@@ -51,6 +51,9 @@ MANUAL_START_REASONS = [
     ActionReason.POWER_CONNECTED,
 ]
 
+# seconds between two checks of the schedule
+CHECK_INTERVAL = 60.0
+
 # clock sources to check the RTC against
 FAKE_HWCLOCK_PATH = pathlib.Path("/etc/fake-hwclock.data")
 TIMESYNC_CLOCK_PATH = pathlib.Path("/var/lib/systemd/timesync/clock")
@@ -317,13 +320,28 @@ class PowerManagerDaemon(threading.Thread):
                 if self._update_alarms(sc, self._device.rtc_datetime):
                     break
 
-            # wait for 60s or until signal
-            self._stop.wait(60)
+            # wait for the next check, the shutdown time or a signal
+            self._stop.wait(self._next_wait(self._device.rtc_datetime))
 
         self._feeder.stop()
         with self._lock:
             self._set_termination_alarms(sc)
         logger.info("Bye from tsscheduled")
+
+    def _next_wait(self, now: datetime.datetime) -> float:
+        """Seconds until the next loop: the regular check, or earlier if the shutdown is due.
+
+        Without this, a shutdown just after a check waited for the next one, up to 60 s late
+        (tsschedule#2). The RTC reads whole seconds, so waking up a little early only adds a
+        short extra check.
+
+        Args:
+            now: Current time, as read from the RTC
+        """
+        shutdown_dt = self._device.get_shutdown_datetime()
+        if shutdown_dt is None:
+            return CHECK_INTERVAL
+        return min(CHECK_INTERVAL, max(1.0, (shutdown_dt - now).total_seconds()))
 
     def _add_button_entry(self, sc: ScheduleConfiguration, now: datetime.datetime):
         """Keep the system on for the button delay after a manual start or a start outside of the schedule.
@@ -384,13 +402,11 @@ class PowerManagerDaemon(threading.Thread):
             os.system("shutdown 0")
             return True
 
-        # Check for hardware-specific shutdown triggers (WittyPi only)
-        if self._device.action_reason in [
-            ActionReason.ALARM_SHUTDOWN,
-            ActionReason.LOW_VOLTAGE,
-            ActionReason.OVER_TEMPERATURE,
-        ]:
-            logger.warning("Alarm %s fired, shutting down", self._device.action_reason)
+        # Check for hardware shutdown triggers (WittyPi 4 only: the Pi 5's boot diagnostics
+        # describe the previous run)
+        reason = self._device.shutdown_reason
+        if reason:
+            logger.warning("Alarm %s fired, shutting down", reason)
             os.system("shutdown 0")
             return True
 

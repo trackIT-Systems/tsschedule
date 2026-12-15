@@ -44,6 +44,16 @@ While the major version is 0, minor releases may contain breaking changes.
 
 ### Fixed
 
+- A Raspberry Pi 5 no longer shuts down right after a boot that follows a brownout or an
+  overheating, even inside a scheduled window. Its boot diagnostics (`power_reset` with
+  `under_voltage` or `over_temperature`) say why the previous run ended, but the daemon treated
+  them like the WittyPi 4's action reason, which says the MCU is about to cut the power. Only
+  backends whose reason describes the current state now trigger a shutdown
+  (`PowerManager.shutdown_reason`); on the Pi 5 the reason is only logged (#1).
+- The shutdown at the end of a window happens on time. The daemon checked the schedule every 60 s,
+  so a shutdown just after a check waited for the next one, up to 60 s late, which could make the
+  following wake alarm fire before the system was down. It now waits until the shutdown time if
+  that comes before the next check (#2).
 - The WittyPi 4 warned "startup time is in the past" for a shutdown time in the past; it now says
   "Shutdown time is in the past".
 

@@ -13,6 +13,7 @@ from conftest import UTC, fake_firmware_tick
 
 from tsschedule import ActionReason, ButtonEntry, ScheduleConfiguration, scheduled
 from tsschedule.backends import wittypi4
+from tsschedule.backends.raspberrypi5 import RaspberryPi5
 from tsschedule.backends.wittypi4 import WittyPi4
 
 BERLIN = zoneinfo.ZoneInfo("Europe/Berlin")
@@ -263,6 +264,59 @@ def test_update_alarms_after_shutdown_alarm(daemon, bus, sc, shutdowns_called, r
 
     assert daemon._update_alarms(sc, daemon._device.rtc_datetime) == shutdown
     assert shutdowns_called == (["shutdown 0"] if shutdown else [])
+
+
+@pytest.mark.parametrize("power_reset", [1 << 1, 1 << 2])  # under_voltage, over_temperature
+def test_raspberrypi5_stays_on_after_brownout(pi5_root, sc, shutdowns_called, power_reset):
+    """The Pi 5's boot diagnostics describe the previous run: no shutdown during a window (tsschedule#1)."""
+    pi5_root.set_dt_u32("power_reset", power_reset)
+    pi5 = RaspberryPi5(check_eeprom=False)
+    daemon = scheduled.PowerManagerDaemon(pi5, io.StringIO(SCHEDULE_YML))
+    now = datetime.datetime(2025, 12, 8, 23, 30, tzinfo=UTC)  # 00:30 in Berlin, active
+    pi5_root.set_rtc(now)
+
+    assert pi5.action_reason in (ActionReason.LOW_VOLTAGE, ActionReason.OVER_TEMPERATURE)
+    assert pi5.shutdown_reason is None
+    assert not daemon._update_alarms(sc, pi5.rtc_datetime)
+    assert shutdowns_called == []
+
+
+def test_next_wait_without_shutdown(daemon, monkeypatch):
+    monkeypatch.setattr(daemon._device, "get_shutdown_datetime", lambda: None)
+
+    assert daemon._next_wait(datetime.datetime(2025, 12, 8, 16, 33, 10, tzinfo=UTC)) == scheduled.CHECK_INTERVAL
+
+
+@pytest.mark.parametrize(
+    ("shutdown_s", "wait"),
+    [
+        (12, 2.0),  # tsschedule#2: shutdown 2 s after a check
+        (300, scheduled.CHECK_INTERVAL),  # far away: regular check
+        (10, 1.0),  # due now: shortest wait, _update_alarms shuts down
+        (5, 1.0),  # overdue
+    ],
+)
+def test_next_wait_until_shutdown(daemon, monkeypatch, shutdown_s, wait):
+    now = datetime.datetime(2025, 12, 8, 16, 33, 10, tzinfo=UTC)
+    shutdown = now.replace(second=0) + datetime.timedelta(seconds=shutdown_s)
+    monkeypatch.setattr(daemon._device, "get_shutdown_datetime", lambda: shutdown)
+
+    assert daemon._next_wait(now) == wait
+
+
+def test_raspberrypi5_shuts_down_on_time(pi5_root, sc, shutdowns_called):
+    """Loop as run() does: the shutdown at the end of a window happens within a second (tsschedule#2)."""
+    pi5 = RaspberryPi5(check_eeprom=False)
+    daemon = scheduled.PowerManagerDaemon(pi5, io.StringIO(SCHEDULE_YML))
+    end = datetime.datetime(2025, 12, 9, 0, 0, tzinfo=UTC)  # 01:00 in Berlin, end of a window
+    now = end - datetime.timedelta(minutes=5, seconds=17)  # not aligned to the minute
+    while True:
+        pi5_root.set_rtc(now)
+        if daemon._update_alarms(sc, pi5.rtc_datetime):
+            break
+        now += datetime.timedelta(seconds=daemon._next_wait(pi5.rtc_datetime))
+
+    assert end <= now < end + datetime.timedelta(seconds=1)
 
 
 def test_termination_sets_next_startup_from_rtc(daemon, bus, sc):

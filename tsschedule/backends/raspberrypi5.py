@@ -467,7 +467,10 @@ class RaspberryPi5(PowerManager):
     def action_reason(self) -> ActionReason:
         """Get the reason for the current power state.
 
-        Maps PMIC power_reset and PM_RSTS bits to ActionReason where possible.
+        Maps PMIC power_reset and PM_RSTS bits to ActionReason where possible. These are the
+        boot-time diagnostics: they say why the previous run ended, e.g. LOW_VOLTAGE after a
+        brownout, not what is happening now. They are logged, but never shut the system down
+        (shutdown_reason stays None).
         """
         if self._power_reset:
             if self._power_reset & (1 << 1):

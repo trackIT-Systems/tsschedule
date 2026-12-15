@@ -176,6 +176,18 @@ class PowerManager:
         """
         raise NotImplementedError
 
+    @property
+    def shutdown_reason(self) -> ActionReason | None:
+        """Get the reason why the hardware wants the system to shut down now, if any.
+
+        Only backends whose action reason describes the current state return one. The
+        Raspberry Pi 5's boot diagnostics say why the previous run ended, so it has none.
+
+        Returns:
+            ActionReason the daemon should shut down for, or None.
+        """
+        return None
+
     def rtc_sysclock_match(self, threshold=datetime.timedelta(seconds=2)) -> bool:
         """Check if RTC time matches system clock within threshold.
 

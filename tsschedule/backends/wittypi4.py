@@ -13,6 +13,9 @@ from .base import PowerManager
 
 logger = logging.getLogger(__name__)
 
+# action reasons after which the MCU cuts the power
+SHUTDOWN_REASONS = (ActionReason.ALARM_SHUTDOWN, ActionReason.LOW_VOLTAGE, ActionReason.OVER_TEMPERATURE)
+
 # Read registers
 I2C_ID = 0
 I2C_VOLTAGE_IN_I = 1
@@ -216,6 +219,16 @@ class WittyPi4(PowerManager):
     @property
     def action_reason(self) -> ActionReason:
         return ActionReason(self._bus.read_byte_data(self._addr, I2C_ACTION_REASON))
+
+    @property
+    def shutdown_reason(self) -> ActionReason | None:
+        """The MCU's action reason, if it means the MCU is about to cut the power.
+
+        On the WittyPi 4, the action reason describes what the MCU does now: after a shutdown
+        alarm, or with a low or too hot input, it cuts the power after the delay.
+        """
+        reason = self.action_reason
+        return reason if reason in SHUTDOWN_REASONS else None
 
     @property
     def firmware_revision(self):
