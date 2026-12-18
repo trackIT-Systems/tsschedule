@@ -2,13 +2,13 @@
 name = "tsschedule"
 version = "0.7.1"
 dependencies = [
-    "smbus2 >=0.4.2",
+    "smbus2 >=0.4.3",
     "astral >=3.2",
-    "pytimeparse >=1.1.8",
-    "pyyaml >=6.0.1",
-    "scheduleparse @ git+https://github.com/trackIT-Systems/scheduleparse.git@2026.10.2",
+    "pytimeparse >=1.1.5",
+    "pyyaml >=6.0.2",
+    "scheduleparse @ git+https://github.com/trackIT-Systems/scheduleparse.git@2026.10.3",
 ]
-requires-python = ">=3.11"
+requires-python = ">=3.13"
 
 [tool.setuptools]
 packages = ["tsschedule", "tsschedule.backends"]

@@ -8,6 +8,11 @@ While the major version is 0, minor releases may contain breaking changes.
 
 ## [Unreleased]
 
+### Changed
+
+- Requires Python 3.13, the version tsOS runs (Debian trixie). CI no longer tests 3.11 and 3.12.
+- The minimum dependency versions are those tsOS installs from Debian trixie: smbus2 0.4.3, astral 3.2, pytimeparse 1.1.5 and PyYAML 6.0.2. scheduleparse is 2026.10.3, as in tsOS, which raises `ValueError` for start and stop times it cannot parse instead of reading them as midnight. A new CI job runs the tests with exactly these versions.
+
 ## [0.7.1] - 2026-12-15
 
 ### Fixed

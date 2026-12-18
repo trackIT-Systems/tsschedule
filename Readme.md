@@ -5,7 +5,7 @@ tsOS Schedule Daemon (tsschedule)
 [![Release](https://github.com/trackIT-Systems/tsschedule/actions/workflows/release.yml/badge.svg)](https://github.com/trackIT-Systems/tsschedule/actions/workflows/release.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/trackIT-Systems/tsschedule/badges/coverage.json)](https://github.com/trackIT-Systems/tsschedule/actions/workflows/coverage-badge.yml)
 [![Latest release](https://img.shields.io/github/v/release/trackIT-Systems/tsschedule)](https://github.com/trackIT-Systems/tsschedule/releases/latest)
-[![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13%20%7C%203.14-blue)](pyproject.toml)
+[![Python](https://img.shields.io/badge/python-3.13%20%7C%203.14-blue)](pyproject.toml)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
 This repository provides a schedule-based power management daemon for tsOS, supporting multiple hardware backends including WittyPi 4 and Raspberry Pi 5.
@@ -26,7 +26,7 @@ Install a release from GitHub; the wheel and source package are attached to each
 pip install git+https://github.com/trackIT-Systems/tsschedule.git@v0.6.0
 ```
 
-Requires Python 3.11 or newer. On a WittyPi 4, the RTC kernel driver comes from the separate [wittypi4](https://github.com/trackIT-Systems/wittypi4) package, see [WittyPi 4 Setup](docs/WittyPi4.md).
+Requires Python 3.13 or newer. On a WittyPi 4, the RTC kernel driver comes from the separate [wittypi4](https://github.com/trackIT-Systems/wittypi4) package, see [WittyPi 4 Setup](docs/WittyPi4.md).
 
 For development, install from a checkout:
 
@@ -152,7 +152,7 @@ The tests run without hardware, against an in-memory WittyPi 4 and fake Raspberr
 pytest
 ```
 
-CI runs them on Python 3.11 to 3.14 for every push. To release, move the `[Unreleased]` notes in [CHANGELOG.md](CHANGELOG.md) to a new version section, set the same version in `pyproject.toml`, and push a tag like `v0.7.0`. The release workflow runs the tests, builds the package and creates a GitHub release with the notes from the changelog.
+CI runs them on Python 3.13 and 3.14 for every push, and once more with the dependency versions tsOS installs from Debian trixie. To release, move the `[Unreleased]` notes in [CHANGELOG.md](CHANGELOG.md) to a new version section, set the same version in `pyproject.toml`, and push a tag like `v0.7.0`. The release workflow runs the tests, builds the package and creates a GitHub release with the notes from the changelog.
 
 ## Documentation
 
