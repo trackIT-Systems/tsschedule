@@ -8,6 +8,8 @@ While the major version is 0, minor releases may contain breaking changes.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-18
+
 ### Changed
 
 - Requires Python 3.13, the version tsOS runs (Debian trixie). CI no longer tests 3.11 and 3.12.
@@ -164,7 +166,8 @@ First release as `tsschedule`, formerly `wittypi4`.
   `wittypid-power.service` systemd unit.
 - API and WittyPi 4 documentation.
 
-[Unreleased]: https://github.com/trackIT-Systems/tsschedule/compare/v0.7.1...HEAD
+[Unreleased]: https://github.com/trackIT-Systems/tsschedule/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/trackIT-Systems/tsschedule/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/trackIT-Systems/tsschedule/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/trackIT-Systems/tsschedule/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/trackIT-Systems/tsschedule/compare/v0.5.0...v0.6.0

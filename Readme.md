@@ -23,7 +23,7 @@ tsschedule enables automated power management based on time-based schedules, sup
 Install a release from GitHub; the wheel and source package are attached to each [release](https://github.com/trackIT-Systems/tsschedule/releases):
 
 ```bash
-pip install git+https://github.com/trackIT-Systems/tsschedule.git@v0.6.0
+pip install git+https://github.com/trackIT-Systems/tsschedule.git@v0.8.0
 ```
 
 Requires Python 3.13 or newer. On a WittyPi 4, the RTC kernel driver comes from the separate [wittypi4](https://github.com/trackIT-Systems/wittypi4) package, see [WittyPi 4 Setup](docs/WittyPi4.md).

@@ -1,6 +1,6 @@
 [project]
 name = "tsschedule"
-version = "0.7.1"
+version = "0.8.0"
 dependencies = [
     "smbus2 >=0.4.3",
     "astral >=3.2",
